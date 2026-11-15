@@ -1,3 +1,24 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-gray-50 text-gray-800 antialiased;
+    overscroll-behavior-y: none;
+  }
+}
+
+@layer utilities {
+  /* Áreas seguras do iPhone (notch / barra de início) quando aberto como app */
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .pb-bottom-nav {
+    padding-bottom: calc(56px + env(safe-area-inset-bottom));
+  }
+}

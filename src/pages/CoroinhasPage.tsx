@@ -40,6 +40,7 @@ const CoroinhasPage = () => {
               key={i}
               src={src}
               onClick={() => setImagemSelecionada(src)}
+              loading="lazy"
               className="rounded-md shadow-sm cursor-pointer hover:opacity-80 transition-all object-cover h-28 w-full"
               alt={`Foto ${i + 1}`}
             />

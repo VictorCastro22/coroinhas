@@ -1,30 +1,46 @@
 <!doctype html>
-<html lang="pt-br">
+<html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
-    
-    <meta name="description" content="Site oficial da Paróquia Nossa Senhora da Penha em Maranguape. Confira horários de missas com Pe. Adair e Pe. Rafael, escalas e avisos paroquiais." />
-    
-    <link rel="apple-touch-icon" href="/logo192.jpg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Paróquia Nossa Senhora da Penha - Maranguape</title>
+    <meta name="description" content="Site oficial da Paróquia Nossa Senhora da Penha em Maranguape. Confira horários de missas, confissões, escala dos coroinhas e avisos paroquiais." />
 
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Ícones -->
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180.png" />
 
+    <!-- App instalável (PWA): Android/Chrome usam o manifest gerado no build -->
+    <meta name="theme-color" content="#F2EDD4" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="application-name" content="Paróquia Penha" />
+    <!-- iPhone/iPad -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Paróquia Penha" />
+    <meta name="format-detection" content="telephone=no" />
+
+    <!-- Fonte -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+    <!-- Compartilhamento (WhatsApp, Facebook) -->
     <meta property="og:title" content="Paróquia Nossa Senhora da Penha - Maranguape" />
-    <meta property="og:description" content="Acompanhe as escalas de missas, confissões e avisos da nossa paróquia." />
-    <meta property="og:image" content="https://paroquiapenhamaranguape.com.br/logo192.jpg" />
+    <meta property="og:description" content="Acompanhe os horários de missas, confissões e a escala dos coroinhas da nossa paróquia." />
+    <meta property="og:image" content="https://paroquiapenhamaranguape.com.br/icons/icon-512.png" />
     <meta property="og:url" content="https://paroquiapenhamaranguape.com.br/" />
     <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
 
-    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content="Paróquia Nossa Senhora da Penha" />
-    <meta name="twitter:image" content="https://paroquiapenhamaranguape.com.br/logo192.jpg" />
+    <meta name="twitter:image" content="https://paroquiapenhamaranguape.com.br/icons/icon-512.png" />
   </head>
   <body>
     <div id="root"></div>
+    <noscript>Ative o JavaScript para ver os horários da paróquia.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

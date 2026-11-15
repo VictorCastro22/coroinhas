@@ -1,17 +1,16 @@
 import { Navigate } from "react-router-dom";
 
-interface ProtectedRouteProps {
-  children: JSX.Element;
-  tipoAuth?: "mestre" | "coordenacao";
+export const CHAVE_AUTH_COORDENACAO = "auth_coordenacao";
+
+function autenticado(): boolean {
+  try {
+    return window.localStorage.getItem(CHAVE_AUTH_COORDENACAO) === "true";
+  } catch {
+    return false;
+  }
 }
 
-const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, tipoAuth = "mestre" }) => {
-  const chave = tipoAuth === "coordenacao" ? "auth_coordenacao" : "auth";
-  const loginPagina = tipoAuth === "coordenacao" ? "/login-coordenacao" : "/login";
-
-  const isAuthenticated = localStorage.getItem(chave) === "true";
-
-  return isAuthenticated ? children : <Navigate to={loginPagina} />;
-};
+const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =>
+  autenticado() ? <>{children}</> : <Navigate to="/login-coordenacao" replace />;
 
 export default ProtectedRoute;

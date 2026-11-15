@@ -1,182 +1,196 @@
-import { useState, useEffect, useMemo } from "react";
-import { doc, getDoc } from "firebase/firestore";
-import db from "../../../firebaseConfig";
-import { gerarPdfEscala } from "../../utils/pdf";
-import CardEscala from "../../components/CardEscala";
-import coroinhas from "../../dados/coroinhas";
-import { Coroinha } from "../../types/coroinhas";
+import { useMemo, useState } from "react";
+import { CalendarPlus, FileDown, Search, Share2, X } from "lucide-react";
+import { useEscalaMensal } from "../../dados/useEscalaMensal";
+import { hojeISO, useAgora } from "../../utils/datas";
+import { normalizar } from "../../utils/normalizar";
+import { compartilhar, textoLista } from "../../utils/compartilhar";
+import { baixarAgenda } from "../../utils/agenda";
+import { useParametroPersistente } from "../../utils/useParametroPersistente";
+import ListaCelebracoes from "../../components/ListaCelebracoes";
+import Esqueleto from "../../components/Esqueleto";
 
-interface CoroinhaEscalado {
+interface OpcaoCoroinha {
+  chave: string;
   nome: string;
-  funcao: string;
+  foto: string;
+  total: number;
+  busca: string;
 }
 
-interface EscalaMissa {
-  id: string;
-  data: string;
-  horario: string;
-  local: string;
-  padre: string;
-  coroinhas_escalados?: CoroinhaEscalado[];
-}
-
-const TODOS_COROINHAS: Coroinha = {
-  id: "todos",
-  nome: "Todos os Coroinhas",
-  foto: "/investidura-2024.jpg",
-};
-
+/** Visão dos COROINHAS: as mesmas celebrações do mês, com os escalados e suas funções. */
 const EscalaFixa: React.FC = () => {
-  const [selectedCoroinha, setSelectedCoroinha] = useState<Coroinha>(TODOS_COROINHAS);
-  const [open, setOpen] = useState(false);
+  const { status, missas } = useEscalaMensal();
+  const agora = useAgora();
+  const [selecionado, setSelecionado] = useParametroPersistente("coroinha", "coroinha-selecionado");
+  const [busca, setBusca] = useState("");
+  const [buscando, setBuscando] = useState(false);
+  const [gerandoPdf, setGerandoPdf] = useState(false);
 
-  const [escalas, setEscalas] = useState<EscalaMissa[]>([]);
-  const [loadingEscalas, setLoadingEscalas] = useState(true);
+  const comCoroinhas = useMemo(() => missas.filter((m) => m.coroinhas.length > 0), [missas]);
 
-  // Busca as missas do mês no Firebase
-  useEffect(() => {
-    const fetchEscalasMensais = async () => {
-      try {
-        const docRef = doc(db, "escalas_mensais", "mes_atual"); 
-        const docSnap = await getDoc(docRef);
-
-        if (docSnap.exists()) {
-          const dadosBrutos = docSnap.data().missas;
-
-          if (typeof dadosBrutos === "string") {
-            setEscalas(JSON.parse(dadosBrutos));
-          } else if (Array.isArray(dadosBrutos)) {
-            setEscalas(dadosBrutos);
-          }
-        } else {
-          console.log("Nenhuma escala encontrada para este mês no Firebase.");
-        }
-      } catch (error) {
-        console.error("Erro ao buscar a escala fixa:", error);
-      } finally {
-        setLoadingEscalas(false);
+  // Somente quem está escalado no mês (já cruzado com o cadastro/fotos).
+  const opcoes = useMemo(() => {
+    const mapa = new Map<string, OpcaoCoroinha>();
+    for (const m of comCoroinhas) {
+      for (const e of m.coroinhas) {
+        const atual = mapa.get(e.chave);
+        if (atual) atual.total++;
+        else mapa.set(e.chave, { chave: e.chave, nome: e.nome, foto: e.foto, total: 1, busca: normalizar(`${e.nome} ${e.nomeOriginal}`) });
       }
-    };
-
-    fetchEscalasMensais();
-  }, []);
-
-  const coroinhasOrdenados = useMemo(() => {
-    return [TODOS_COROINHAS, ...coroinhas.sort((a, b) => a.nome.localeCompare(b.nome))];
-  }, []);
-
-  // Filtra as missas baseadas no coroinha selecionado (agora olhando direto em coroinhas_escalados)
-  const filteredEscalas = useMemo(() => {
-    if (selectedCoroinha.id === "todos") {
-      return escalas.filter(escala => (escala.coroinhas_escalados || []).length > 0);
     }
+    return [...mapa.values()].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  }, [comCoroinhas]);
 
-    return escalas.filter(escala =>
-      escala.coroinhas_escalados?.some(c => 
-        c.nome.toLowerCase() === selectedCoroinha.nome.toLowerCase() ||
-        c.nome.toLowerCase().includes(selectedCoroinha.nome.toLowerCase())
-      )
-    );
-  }, [escalas, selectedCoroinha]);
+  const atual = opcoes.find((o) => o.chave === selecionado) ?? null;
 
-  // Lista simples de todos os coroinhas cadastrados para passar para o gerador de PDF
-  const allCoroinhasList: Coroinha[] = coroinhas.map((c, index) => ({
-    id: String(index),
-    nome: c.nome,
-    foto: c.foto,
-  }));
+  const sugestoes = useMemo(() => {
+    const termo = normalizar(busca);
+    return termo ? opcoes.filter((o) => o.busca.includes(termo)) : opcoes;
+  }, [opcoes, busca]);
+
+  const minhas = useMemo(
+    () => (atual ? comCoroinhas.filter((m) => m.coroinhas.some((e) => e.chave === atual.chave)) : comCoroinhas),
+    [comCoroinhas, atual],
+  );
+  const futuras = minhas.filter((m) => m.data >= hojeISO(agora));
+  const funcaoDe = (m: (typeof minhas)[number]) => (atual ? m.coroinhas.find((e) => e.chave === atual.chave)?.funcao : undefined);
+
+  const escolher = (chave: string | null) => {
+    setSelecionado(chave);
+    setBusca("");
+    setBuscando(false);
+  };
+
+  const gerarPdf = async () => {
+    setGerandoPdf(true);
+    try {
+      const { gerarPdfEscala } = await import("../../utils/pdf");
+      await gerarPdfEscala(minhas, atual?.chave ?? null, atual?.nome ?? "");
+    } finally {
+      setGerandoPdf(false);
+    }
+  };
+
+  const botao =
+    "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold active:scale-95 disabled:opacity-50";
 
   return (
-    <div className="container mx-auto p-4">
-      <h1 className="text-[30px] font-playfair font-semibold text-[#535043] text-center mb-6">
-        Escala Fixa
-      </h1>
+    <div className="mx-auto max-w-3xl px-4 pb-8">
+      <h1 className="mb-4 mt-6 text-center font-playfair text-[28px] font-semibold text-[#535043]">Escala dos Coroinhas</h1>
 
-      <div className="flex justify-center mb-6">
-        <div className="relative w-72">
-          <button
-            onClick={() => setOpen(!open)}
-            className="w-full flex items-center justify-between border border-gray-300 rounded-lg p-2 bg-white shadow-sm"
-          >
-            <div className="flex items-center gap-2">
-              <img
-                src={selectedCoroinha.foto}
-                alt={selectedCoroinha.nome}
-                className="w-8 h-8 rounded-full object-cover border border-gray-300"
-              />
-              <span className="text-gray-700">{selectedCoroinha.nome}</span>
-            </div>
-            <svg
-              className={`w-5 h-5 text-gray-500 transform transition-transform ${open ? "rotate-180" : ""}`}
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              viewBox="0 0 24 24"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-            </svg>
-          </button>
-
-          {open && (
-            <div className="absolute z-10 w-full bg-white border border-gray-300 rounded-lg shadow-lg mt-1 max-h-60 overflow-auto">
-              {coroinhasOrdenados.map(c => (
-                <div
-                  key={c.id}
-                  onClick={() => {
-                    setSelectedCoroinha(c);
-                    setOpen(false);
-                  }}
-                  className={`flex items-center gap-2 px-4 py-2 cursor-pointer hover:bg-gray-100 ${selectedCoroinha.id === c.id ? "bg-gray-100" : ""}`}
+      {status === "carregando" ? (
+        <Esqueleto />
+      ) : (
+        <>
+          {/* Seletor com busca */}
+          <div className="relative mb-4">
+            {atual && !buscando ? (
+              <div className="flex items-center gap-3 rounded-xl border border-[#D4AF37] bg-white p-2 shadow-sm">
+                <img src={atual.foto} alt="" className="h-11 w-11 rounded-full object-cover" />
+                <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setBuscando(true)}>
+                  <p className="truncate font-semibold text-gray-800">{atual.nome}</p>
+                  <p className="text-xs text-gray-500">
+                    {atual.total} {atual.total === 1 ? "celebração" : "celebrações"} no mês · toque para trocar
+                  </p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => escolher(null)}
+                  className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-gray-100"
+                  aria-label="Ver todos os coroinhas"
                 >
-                  <img
-                    src={c.foto}
-                    alt={c.nome}
-                    className="w-8 h-8 rounded-full object-cover border border-gray-300"
-                  />
-                  <span className="text-gray-700">{c.nome}</span>
-                </div>
-              ))}
+                  <X size={20} />
+                </button>
+              </div>
+            ) : (
+              <label className="flex items-center gap-2 rounded-xl border border-gray-300 bg-white px-3 shadow-sm focus-within:ring-2 focus-within:ring-[#D4AF37]">
+                <Search size={18} className="text-gray-400" aria-hidden />
+                <span className="sr-only">Buscar coroinha pelo nome</span>
+                <input
+                  type="search"
+                  value={busca}
+                  onChange={(e) => setBusca(e.target.value)}
+                  onFocus={() => setBuscando(true)}
+                  autoFocus={buscando}
+                  placeholder="Buscar coroinha pelo nome…"
+                  className="min-h-[48px] w-full bg-transparent text-base outline-none"
+                  autoComplete="off"
+                />
+                {buscando && (
+                  <button type="button" onClick={() => setBuscando(false)} className="text-sm text-gray-500">
+                    Fechar
+                  </button>
+                )}
+              </label>
+            )}
+
+            {buscando && (
+              <ul className="absolute z-20 mt-1 max-h-[60vh] w-full overflow-auto rounded-xl border border-gray-200 bg-white shadow-lg">
+                <li>
+                  <button type="button" onClick={() => escolher(null)} className="flex min-h-[48px] w-full items-center gap-3 px-3 text-left hover:bg-gray-50">
+                    <img src="/investidura-2024.jpg" alt="" className="h-9 w-9 rounded-full object-cover" />
+                    <span className="font-medium">Todos os coroinhas</span>
+                  </button>
+                </li>
+                {sugestoes.map((o) => (
+                  <li key={o.chave}>
+                    <button
+                      type="button"
+                      onClick={() => escolher(o.chave)}
+                      className={`flex min-h-[48px] w-full items-center gap-3 px-3 text-left hover:bg-gray-50 ${o.chave === atual?.chave ? "bg-amber-50" : ""}`}
+                    >
+                      <img src={o.foto} alt="" loading="lazy" className="h-9 w-9 rounded-full object-cover" />
+                      <span className="flex-1">{o.nome}</span>
+                      <span className="text-xs text-gray-400">{o.total}</span>
+                    </button>
+                  </li>
+                ))}
+                {sugestoes.length === 0 && <li className="px-3 py-4 text-sm text-gray-500">Nenhum coroinha com esse nome na escala do mês.</li>}
+              </ul>
+            )}
+          </div>
+
+          {/* Ações */}
+          {minhas.length > 0 && (
+            <div className="mb-5 grid grid-cols-1 gap-2 sm:grid-cols-3">
+              {atual && futuras.length > 0 && (
+                <button
+                  type="button"
+                  className={`${botao} bg-green-600 text-white`}
+                  onClick={() => compartilhar(textoLista(`Escala de ${atual.nome}`, futuras, funcaoDe))}
+                >
+                  <Share2 size={18} aria-hidden /> Compartilhar minha escala
+                </button>
+              )}
+              {atual && futuras.length > 0 && (
+                <button
+                  type="button"
+                  className={`${botao} border border-[#535043] text-[#535043]`}
+                  onClick={() => baixarAgenda(futuras, `escala-${atual.nome.toLowerCase().replace(/\s+/g, "-")}.ics`, funcaoDe)}
+                >
+                  <CalendarPlus size={18} aria-hidden /> Adicionar à agenda
+                </button>
+              )}
+              <button type="button" className={`${botao} bg-[#535043] text-white`} onClick={gerarPdf} disabled={gerandoPdf}>
+                <FileDown size={18} aria-hidden /> {gerandoPdf ? "Gerando PDF…" : "Baixar PDF"}
+              </button>
             </div>
           )}
-        </div>
-      </div>
 
-      <div className="flex justify-center mb-6">
-        <button
-          type="button"
-          onClick={() => gerarPdfEscala(filteredEscalas, allCoroinhasList, selectedCoroinha.nome)}
-          className="px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 transition"
-        >
-          Imprimir Escala em PDF
-        </button>
-      </div>
-
-      {loadingEscalas ? (
-        <div className="flex justify-center items-center py-10">
-          <p className="text-lg text-gray-500 font-medium">Carregando escala dos coroinhas...</p>
-        </div>
-      ) : filteredEscalas.length > 0 ? (
-        filteredEscalas.map((escala) => (
-          <CardEscala
-            key={escala.id}
-            padre={escala.padre}
-            data={escala.data}
-            horario={escala.horario}
-            local={escala.local}
-            coroinhasEscalados={
-              selectedCoroinha.id === "todos"
-                ? escala.coroinhas_escalados || []
-                : (escala.coroinhas_escalados || []).filter(c => 
-                    c.nome.toLowerCase().includes(selectedCoroinha.nome.toLowerCase())
-                  )
+          <ListaCelebracoes
+            itens={minhas}
+            agora={agora}
+            mostrarCoroinhas
+            destacarCoroinha={atual?.chave}
+            vazio={
+              missas.length === 0
+                ? "A escala deste mês ainda não foi publicada."
+                : comCoroinhas.length === 0
+                  ? "Os coroinhas deste mês ainda não foram escalados."
+                  : "Nenhuma celebração encontrada para este coroinha."
             }
-            isPublicView={true}
           />
-        ))
-      ) : (
-        <div className="flex justify-center items-center py-10">
-          <p className="text-lg text-gray-500 font-medium">Nenhuma escala encontrada para este coroinha.</p>
-        </div>
+        </>
       )}
     </div>
   );

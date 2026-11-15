@@ -1,50 +1,59 @@
-import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { CHAVE_AUTH_COORDENACAO } from "../../components/ProtectedRoute";
 
 const LoginCoordenacao: React.FC = () => {
   const [senha, setSenha] = useState("");
+  const [erro, setErro] = useState(false);
   const navigate = useNavigate();
 
-  const handleLogin = () => {
-    
-    if (senha === "penha2026") { 
-      localStorage.setItem("auth_coordenacao", "true");
+  const entrar = (e: React.FormEvent) => {
+    e.preventDefault();
+    // ATENÇÃO: esta senha fica visível no código do site. Para proteção real, usar Firebase Auth.
+    if (senha === "penha2026") {
+      try {
+        window.localStorage.setItem(CHAVE_AUTH_COORDENACAO, "true");
+      } catch {
+        /* ignora */
+      }
       navigate("/painel-coordenacao");
     } else {
-      alert("Senha incorreta!");
+      setErro(true);
     }
   };
 
   return (
-    <div className="flex flex-col items-center justify-center h-screen bg-gray-50 px-4">
-      {/* Estilo combinando com a Paróquia */}
-      <div className="bg-white shadow-xl rounded-2xl p-8 w-full max-w-sm border-t-4 border-[#D4AF37]">
-        <h1 className="text-2xl font-playfair font-bold text-[#535043] text-center mb-6 uppercase tracking-wider">
-          Coordenação Coroinhas
-        </h1>
-        
-        <div className="mb-6">
-          <label className="block text-gray-600 text-sm font-semibold mb-2" htmlFor="senha">
-            Senha de Acesso
-          </label>
-          <input
-            id="senha"
-            type="password"
-            placeholder="Digite a senha"
-            className="appearance-none border border-gray-200 rounded-xl w-full py-3 px-4 text-gray-700 leading-tight focus:outline-none focus:ring-2 focus:ring-[#D4AF37] focus:border-transparent transition-all"
-            value={senha}
-            onChange={(e) => setSenha(e.target.value)}
-          />
-        </div>
-        
+    <div className="flex min-h-screen flex-col items-center justify-center bg-gray-50 px-4">
+      <form onSubmit={entrar} className="w-full max-w-sm rounded-2xl border-t-4 border-[#D4AF37] bg-white p-6 shadow-xl sm:p-8">
+        <h1 className="mb-6 text-center font-playfair text-2xl font-bold uppercase tracking-wider text-[#535043]">Coordenação Coroinhas</h1>
+
+        <label className="mb-2 block text-sm font-semibold text-gray-600" htmlFor="senha">
+          Senha de acesso
+        </label>
+        <input
+          id="senha"
+          type="password"
+          autoComplete="current-password"
+          placeholder="Digite a senha"
+          className="min-h-[48px] w-full rounded-xl border border-gray-200 px-4 text-base text-gray-700 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#D4AF37]"
+          value={senha}
+          onChange={(e) => {
+            setSenha(e.target.value);
+            setErro(false);
+          }}
+        />
+        {erro && <p className="mt-2 text-sm text-red-600" role="alert">Senha incorreta.</p>}
+
         <button
-          type="button"
-          className="bg-[#535043] hover:bg-[#3d3a31] text-white font-bold py-3 px-4 rounded-xl w-full shadow-md transition-all active:scale-95"
-          onClick={handleLogin}
+          type="submit"
+          className="mt-6 min-h-[48px] w-full rounded-xl bg-[#535043] font-bold text-white shadow-md transition-all hover:bg-[#3d3a31] active:scale-95"
         >
-          Acessar Sistema
+          Acessar
         </button>
-      </div>
+        <Link to="/" className="mt-4 block text-center text-sm text-gray-500 underline">
+          Voltar ao site
+        </Link>
+      </form>
     </div>
   );
 };

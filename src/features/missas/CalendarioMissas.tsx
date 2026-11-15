@@ -1,97 +1,76 @@
-import { useState, useEffect } from "react";
-import { collection, getDocs } from "firebase/firestore";
-import db from "../../../firebaseConfig";
-import CardEscala from "../../components/CardEscala";
-import { escalas } from "../../dados/escalaPadres"; 
+import { useMemo, useState } from "react";
+import { useEscalaMensal } from "../../dados/useEscalaMensal";
+import { useAgora } from "../../utils/datas";
+import { comunidadesDe } from "../../utils/comunidades";
+import { useParametroPersistente } from "../../utils/useParametroPersistente";
+import FiltroComunidade from "../../components/FiltroComunidade";
+import ListaCelebracoes from "../../components/ListaCelebracoes";
+import Esqueleto from "../../components/Esqueleto";
 
-interface Coroinha {
-  id: string;
-  nome: string;
-  foto: string;
-  funcao?: string;
-}
-
+/** Visão dos FIÉIS: data, horário, local (mapa) e padre — sem a lista de coroinhas. */
 const CalendarioMissas: React.FC = () => {
-  const [coroinhasData, setCoroinhas] = useState<{ [key: string]: Coroinha[] }>({});
-  const [padreFilter, setPadreFilter] = useState("");
-  const [localFilter, setLocalFilter] = useState("");
+  const { status, missas } = useEscalaMensal();
+  const agora = useAgora();
+  const [local, setLocal] = useParametroPersistente("local", "filtro-local-missas");
+  const [padre, setPadre] = useState("");
 
-  useEffect(() => {
-    const fetchCoroinhas = async () => {
-      const querySnapshot = await getDocs(collection(db, "coroinhas"));
-      const coroinhasData: { [key: string]: Coroinha[] } = {};
+  const comunidades = useMemo(() => comunidadesDe(missas), [missas]);
+  const padres = useMemo(() => {
+    const mapa = new Map<string, string>();
+    missas.forEach((m) => m.padres.forEach((p) => mapa.set(p.chave, p.nome)));
+    return [...mapa.entries()].sort((a, b) => a[1].localeCompare(b[1], "pt-BR"));
+  }, [missas]);
 
-      for (const doc of querySnapshot.docs) {
-        const data = doc.data();
-        const cardId = data.cardId;
-        if (!coroinhasData[cardId]) coroinhasData[cardId] = [];
-        coroinhasData[cardId].push({
-          id: doc.id,
-          nome: data.nome,
-          foto: data.foto,
-          funcao: data.funcao || "",
-        });
-      }
+  // Valor salvo de um mês anterior que não existe mais na escala atual = "Todas".
+  const localAtivo = local && comunidades.some((c) => c.chave === local) ? local : null;
 
-      setCoroinhas(coroinhasData);
-    };
-
-    fetchCoroinhas();
-  }, []);
-
-  const getUniquePadres = () => Array.from(new Set(escalas.map((escala) => escala.padre)));
-  const getUniqueLocais = () => Array.from(new Set(escalas.map((escala) => escala.local)));
-
-  const filteredEscalas = escalas.filter((escala) => {
-    return (
-      (padreFilter === "" || escala.padre === padreFilter) &&
-      (localFilter === "" || escala.local === localFilter)
-    );
-  });
+  const filtradas = useMemo(
+    () =>
+      missas.filter(
+        (m) => (!localAtivo || m.local.chave === localAtivo) && (!padre || m.padres.some((p) => p.chave === padre)),
+      ),
+    [missas, localAtivo, padre],
+  );
 
   return (
-    <div className="p-4">
-      <h1 className="text-[30px] font-playfair font-semibold text-[#535043] text-center mb-6 mt-6">
-        Calendário de Missas
-      </h1>
-      
-      <div className="filters flex justify-around mb-6 p-4 bg-gray-100 rounded-lg shadow-lg">
-        <select
-          className="p-2 border border-gray-300 rounded-lg w-1/3"
-          onChange={(e) => setPadreFilter(e.target.value)}
-          value={padreFilter}
-        >
-          <option value="">Padres</option>
-          {getUniquePadres().map((padre) => (
-            <option key={padre} value={padre}>{padre}</option>
-          ))}
-        </select>
-        
-        <select
-          className="p-2 border border-gray-300 rounded-lg w-1/3"
-          onChange={(e) => setLocalFilter(e.target.value)}
-          value={localFilter}
-        >
-          <option value="">Locais</option>
-          {getUniqueLocais().map((local) => (
-            <option key={local} value={local}>{local}</option>
-          ))}
-        </select>
-      </div>
+    <div className="mx-auto max-w-3xl px-4 pb-8">
+      <h1 className="mb-4 mt-6 text-center font-playfair text-[28px] font-semibold text-[#535043]">Horários de Missas</h1>
 
-      {filteredEscalas.map((escala) => (
-        <CardEscala
-          key={escala.id}
-          padre={escala.padre}
-          data={escala.data}
-          horario={escala.horario}
-          local={escala.local}
-          coroinhasEscalados={(coroinhasData[escala.id] || []).map(c => ({
-            nome: c.nome,
-            funcao: c.funcao || "Definida no dia"
-          }))}
-        />
-      ))}
+      {status === "carregando" ? (
+        <Esqueleto />
+      ) : (
+        <>
+          <FiltroComunidade opcoes={comunidades} valor={localAtivo} onChange={setLocal} />
+
+          {padres.length > 1 && (
+            <label className="mb-4 block">
+              <span className="sr-only">Filtrar por padre</span>
+              <select
+                className="min-h-[44px] w-full rounded-lg border border-gray-300 bg-white px-3 text-sm sm:w-auto"
+                value={padre}
+                onChange={(e) => setPadre(e.target.value)}
+              >
+                <option value="">Todos os padres</option>
+                {padres.map(([chave, nome]) => (
+                  <option key={chave} value={chave}>
+                    {nome}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          <ListaCelebracoes
+            itens={filtradas}
+            agora={agora}
+            vazio={
+              missas.length === 0
+                ? "Os horários deste mês ainda não foram publicados."
+                : "Nenhuma missa encontrada com esses filtros."
+            }
+          />
+        </>
+      )}
     </div>
   );
 };

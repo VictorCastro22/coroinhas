@@ -93,11 +93,8 @@ Apesar da regra geral segundo a qual só se pode lucrar somente uma Indulgência
   }
 
   return (
-    <div className="p-6">
-      <h1
-        style={{ color: "#063265", fontSize: "35.2px" }}
-        className="font-bold text-center mb-4"
-      >
+    <div className="mx-auto max-w-3xl p-4 sm:p-6">
+      <h1 className="mb-4 text-center text-2xl font-bold text-[#063265] md:text-4xl">
         {noticia.titulo}
       </h1>
       <img
@@ -106,8 +103,7 @@ Apesar da regra geral segundo a qual só se pode lucrar somente uma Indulgência
         className="w-full h-64 object-cover rounded-lg mb-4"
       />
       <p
-        style={{ color: "#1D1D1D", fontSize: "19px" }}
-        className="whitespace-pre-line"
+        className="whitespace-pre-line text-[17px] leading-relaxed text-[#1D1D1D] sm:text-[19px]"
         dangerouslySetInnerHTML={{ __html: noticia.conteudo }}
       ></p>
     </div>
