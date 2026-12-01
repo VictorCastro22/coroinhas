@@ -21,6 +21,7 @@ export function textoCelebracao(c: Celebracao): string {
     `⛪ *${NOME_TIPO[c.tipo]}* — ${capitalizar(dataPorExtenso(c.data))} às ${c.horaLabel}`,
     `📍 ${c.local.nome}`,
     `🙏 ${nomesPadres(c)}`,
+    ...(c.observacao ? [`✨ ${c.observacao}`] : []),
     `🗺️ ${c.local.mapa}`,
     "",
     `Mais horários: ${site(caminho)}`,

@@ -60,6 +60,12 @@ export default defineConfig({
           "**/html2canvas*.js",
           "**/purify.es-*.js",
           "**/index.es-*.js",
+          // Só usados na área da coordenação (baixados sob demanda e guardados após o 1º uso).
+          "**/pdfjs-*.js",
+          "**/firebase-auth-*.js",
+          "**/PainelCoordenacao-*.js",
+          "**/LoginCoordenacao-*.js",
+          "**/sessao-*.js",
         ],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         navigateFallback: "/index.html",
@@ -106,6 +112,8 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
+          if (id.includes("node_modules/pdfjs-dist")) return "pdfjs";
+          if (id.includes("node_modules/@firebase/auth") || id.includes("node_modules/firebase/auth")) return "firebase-auth";
           if (id.includes("node_modules/firebase") || id.includes("node_modules/@firebase")) return "firebase";
           if (/node_modules\/(react|react-dom|react-router|react-router-dom|scheduler)\//.test(id)) return "react";
         },

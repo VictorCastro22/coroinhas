@@ -1,5 +1,6 @@
 import type { Celebracao } from "../types/escala";
 import { nomesPadres } from "./compartilhar";
+import { rotuloFuncao } from "../dados/cadastros";
 
 /**
  * Gera o PDF da escala dos coroinhas. As bibliotecas de PDF (~400 KB) só são
@@ -17,9 +18,10 @@ export async function gerarPdfEscala(lista: Celebracao[], coroinhaChave: string 
   const formatarData = (iso: string) => iso.split("-").reverse().join("/");
   const corpo = lista.map((c) => {
     const coroinhas = coroinhaChave
-      ? c.coroinhas.find((e) => e.chave === coroinhaChave)?.funcao ?? ""
-      : c.coroinhas.map((e) => `${e.nome} (${e.funcao})`).join("\n");
-    return [formatarData(c.data), c.horaLabel, c.local.nome, nomesPadres(c), coroinhas];
+      ? rotuloFuncao(c.coroinhas.find((e) => !e.vaga && e.chave === coroinhaChave)?.funcao)
+      : c.coroinhas.map((e) => (e.vaga ? "A definir" : `${e.nome} (${rotuloFuncao(e.funcao)})`)).join("\n");
+    const local = c.observacao ? `${c.local.nome}\n${c.observacao}` : c.local.nome;
+    return [formatarData(c.data), c.horaLabel, local, nomesPadres(c), coroinhas];
   });
 
   autoTable(doc, {

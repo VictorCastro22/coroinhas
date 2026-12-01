@@ -1,7 +1,6 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter as Router, Navigate, Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout";
-import ProtectedRoute from "./components/ProtectedRoute";
 import TelaInicial from "./pages/TelaInicial";
 import CalendarioMissas from "./features/missas/CalendarioMissas";
 import CalendarConfissoes from "./features/confissoes/CalendarConfissoes";
@@ -32,19 +31,14 @@ const App: React.FC = () => {
           </Route>
 
           <Route path="/login-coordenacao" element={<LoginCoordenacao />} />
-          <Route
-            path="/painel-coordenacao"
-            element={
-              <ProtectedRoute>
-                <PainelCoordenacao />
-              </ProtectedRoute>
-            }
-          />
+          {/* O próprio painel confere o login (Firebase Auth) e a lista de mestres. */}
+          <Route path="/painel-coordenacao" element={<PainelCoordenacao />} />
 
-          {/* Endereços antigos (montagem manual da escala, já descontinuada) */}
+          {/* Endereços antigos */}
           <Route path="/login" element={<Navigate to="/login-coordenacao" replace />} />
-          <Route path="/mestres" element={<Navigate to="/login-coordenacao" replace />} />
-          <Route path="/criar-escala" element={<Navigate to="/escala-fixa" replace />} />
+          <Route path="/mestres" element={<Navigate to="/painel-coordenacao" replace />} />
+          <Route path="/kauan" element={<Navigate to="/painel-coordenacao" replace />} />
+          <Route path="/criar-escala" element={<Navigate to="/painel-coordenacao?aba=importar" replace />} />
         </Routes>
       </Suspense>
     </Router>

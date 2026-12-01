@@ -3,7 +3,7 @@ import { MapPin, Share2 } from "lucide-react";
 import type { Celebracao } from "../types/escala";
 import { hojeISO, rotuloDia, situacaoDe } from "../utils/datas";
 import { compartilhar, nomesPadres, textoCelebracao } from "../utils/compartilhar";
-import { FOTO_PADRAO } from "../dados/cadastros";
+import { FOTO_PADRAO, rotuloFuncao } from "../dados/cadastros";
 import Selo from "./Selo";
 
 interface CardCelebracaoProps {
@@ -83,6 +83,7 @@ const CardCelebracao: React.FC<CardCelebracaoProps> = ({ c, agora, proximaId, mo
           </a>
 
           <p className="text-sm text-gray-600">{nomesPadres(c)}</p>
+          {c.observacao && <p className="mt-0.5 text-sm font-medium italic text-[#8a6d14]">{c.observacao}</p>}
         </div>
 
         <button
@@ -99,29 +100,35 @@ const CardCelebracao: React.FC<CardCelebracaoProps> = ({ c, agora, proximaId, mo
         <ul className="mt-3 divide-y divide-gray-100 border-t border-gray-100">
           {c.coroinhas.length === 0 && <li className="py-2 text-sm italic text-gray-400">Nenhum coroinha escalado.</li>}
           {c.coroinhas.map((e, i) => {
-            const destaque = destacarCoroinha === e.chave;
+            const destaque = !e.vaga && destacarCoroinha === e.chave;
             return (
               <li
-                key={`${e.chave}-${i}`}
+                key={`${e.k}-${i}`}
                 className={`flex items-center gap-3 py-2 ${destaque ? "-mx-2 rounded-lg bg-amber-50 px-2" : ""}`}
               >
                 <div className="relative shrink-0">
-                  <img
-                    src={e.foto}
-                    alt={e.nome}
-                    loading="lazy"
-                    onError={aoFalharFoto}
-                    className="h-11 w-11 rounded-full bg-gray-200 object-cover"
-                  />
-                  {natal && (
+                  {e.vaga ? (
+                    <span className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-dashed border-gray-300 text-lg font-bold text-gray-300" aria-hidden>
+                      ?
+                    </span>
+                  ) : (
+                    <img
+                      src={e.foto}
+                      alt={e.nome}
+                      loading="lazy"
+                      onError={aoFalharFoto}
+                      className="h-11 w-11 rounded-full bg-gray-200 object-cover"
+                    />
+                  )}
+                  {natal && !e.vaga && (
                     <img src={CHAPEU} alt="" aria-hidden className="pointer-events-none absolute -left-2 -top-3 h-7 w-7 -rotate-[15deg]" />
                   )}
                 </div>
                 <div className="min-w-0">
-                  <p className={`truncate text-sm ${destaque ? "font-bold" : "font-medium"} text-gray-800`} title={e.nomeOriginal}>
-                    {e.nome}
+                  <p className={`truncate text-sm ${destaque ? "font-bold" : "font-medium"} ${e.vaga ? "italic text-gray-400" : "text-gray-800"}`}>
+                    {e.vaga ? "A definir" : e.nome}
                   </p>
-                  <p className="text-xs text-gray-500">{e.funcao}</p>
+                  {(!e.vaga || e.funcao) && <p className="text-xs text-gray-500">{rotuloFuncao(e.funcao)}</p>}
                 </div>
               </li>
             );

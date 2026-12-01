@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { CalendarPlus, FileDown, Search, Share2, X } from "lucide-react";
 import { useEscalaMensal } from "../../dados/useEscalaMensal";
+import { rotuloFuncao } from "../../dados/cadastros";
 import { hojeISO, useAgora } from "../../utils/datas";
 import { normalizar } from "../../utils/normalizar";
 import { compartilhar, textoLista } from "../../utils/compartilhar";
@@ -26,13 +27,14 @@ const EscalaFixa: React.FC = () => {
   const [buscando, setBuscando] = useState(false);
   const [gerandoPdf, setGerandoPdf] = useState(false);
 
-  const comCoroinhas = useMemo(() => missas.filter((m) => m.coroinhas.length > 0), [missas]);
+  const comCoroinhas = useMemo(() => missas.filter((m) => m.coroinhas.some((e) => !e.vaga)), [missas]);
 
   // Somente quem está escalado no mês (já cruzado com o cadastro/fotos).
   const opcoes = useMemo(() => {
     const mapa = new Map<string, OpcaoCoroinha>();
     for (const m of comCoroinhas) {
       for (const e of m.coroinhas) {
+        if (e.vaga) continue;
         const atual = mapa.get(e.chave);
         if (atual) atual.total++;
         else mapa.set(e.chave, { chave: e.chave, nome: e.nome, foto: e.foto, total: 1, busca: normalizar(`${e.nome} ${e.nomeOriginal}`) });
@@ -49,11 +51,14 @@ const EscalaFixa: React.FC = () => {
   }, [opcoes, busca]);
 
   const minhas = useMemo(
-    () => (atual ? comCoroinhas.filter((m) => m.coroinhas.some((e) => e.chave === atual.chave)) : comCoroinhas),
+    () => (atual ? comCoroinhas.filter((m) => m.coroinhas.some((e) => !e.vaga && e.chave === atual.chave)) : comCoroinhas),
     [comCoroinhas, atual],
   );
   const futuras = minhas.filter((m) => m.data >= hojeISO(agora));
-  const funcaoDe = (m: (typeof minhas)[number]) => (atual ? m.coroinhas.find((e) => e.chave === atual.chave)?.funcao : undefined);
+  const funcaoDe = (m: (typeof minhas)[number]) => {
+    const e = atual ? m.coroinhas.find((x) => !x.vaga && x.chave === atual.chave) : undefined;
+    return e ? rotuloFuncao(e.funcao) : undefined;
+  };
 
   const escolher = (chave: string | null) => {
     setSelecionado(chave);

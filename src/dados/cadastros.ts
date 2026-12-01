@@ -14,6 +14,8 @@ export interface CadastroPadre {
   apelidos?: string[];
 }
 
+export const FOTO_PADRAO = "/imagens/semfoto.jpg";
+
 export const PADRES: CadastroPadre[] = [
   { chave: "rafael", nome: "Padre Rafael", foto: "/pe-rafael.png", apelidos: ["Padre Rafhael", "Padre Raphael", "Padre Rafael Nascimento", "Padre Rafael Rocha"] },
   { chave: "ivan", nome: "Padre Ivan", foto: "/vigario.png" },
@@ -41,9 +43,11 @@ export const PADRES: CadastroPadre[] = [
   { chave: "dom-gregorio", nome: "Dom Gregório", foto: "/dom-gregorio.png" },
   { chave: "dom-janison", nome: "Dom Jânison", foto: "/dom-janison.jpg" },
   { chave: "dom-jose", nome: "Dom José", foto: "/dom-jose.jpg" },
+  { chave: "frei-edgle", nome: "Frei Edgle", foto: FOTO_PADRAO },
+  { chave: "paulo-abreu", nome: "Padre Paulo de Abreu", foto: FOTO_PADRAO, apelidos: ["Padre Paulo"] },
+  { chave: "nonato", nome: "Padre Nonato", foto: FOTO_PADRAO },
+  { chave: "diacono-adriano", nome: "Diácono Adriano", foto: FOTO_PADRAO },
 ];
-
-export const FOTO_PADRAO = "/imagens/semfoto.jpg";
 
 const MAPA_MATRIZ = "https://maps.app.goo.gl/wdCowWAsnpkRkzJ59";
 
@@ -61,6 +65,7 @@ export const LOCAIS: CadastroLocal[] = [
   { chave: "centro-pastoral", nome: "Centro de Pastoral", mapa: "https://maps.app.goo.gl/odRaEWko8oJospxZA", apelidos: ["Centro Pastoral", "CP"] },
   { chave: "divino", nome: "Divino Espírito Santo", mapa: "https://maps.app.goo.gl/TCVVegRcGQMUg6ys9", apelidos: ["Divino", "Divino Espirito Santo"] },
   { chave: "aparecida", nome: "Nossa Senhora Aparecida", mapa: "https://maps.app.goo.gl/kyntkv5C4pam1Eit7", apelidos: ["Aparecida", "NS Aparecida", "N Sra Aparecida", "Nossa Sra Aparecida"] },
+  { chave: "santa-luzia-upa", nome: "Santa Luzia (UPA)", apelidos: ["Santa Luzia/UPA", "Santa Luzia UPA", "UPA"] },
   { chave: "santa-luzia", nome: "Santa Luzia", mapa: "https://maps.app.goo.gl/yBbUwFJgdQZKL6LN7", apelidos: ["Sta Luzia"] },
   { chave: "sagrado-coracao", nome: "Sagrado Coração de Jesus", mapa: "https://maps.app.goo.gl/R7i5ewDzoiKdrdmh7", apelidos: ["Sagrado Coração", "SC Jesus", "SCJesus"] },
   { chave: "sao-joao-batista", nome: "São João Batista", mapa: "https://maps.app.goo.gl/LmRpW9y7Pqmq1QPH9", apelidos: ["S João Batista", "SJ Batista", "SJBatista"] },
@@ -71,7 +76,7 @@ export const LOCAIS: CadastroLocal[] = [
   { chave: "candeias", nome: "Nossa Senhora das Candeias", apelidos: ["Candeias", "NS Candeias", "Nossa Sra das Candeias"] },
   { chave: "dores", nome: "Nossa Senhora das Dores", apelidos: ["NS Dores", "Nossa Sra Das Dores", "N Sra das Dores", "Dores"] },
   { chave: "piedade", nome: "Nossa Senhora da Piedade", apelidos: ["NS Piedade", "Nossa Sra Da Piedade", "N Sra da Piedade", "Piedade"] },
-  { chave: "rosario", nome: "Nossa Senhora do Rosário", apelidos: ["Rosário", "Nossa Sra do Rosário"] },
+  { chave: "rosario", nome: "Nossa Senhora do Rosário", apelidos: ["Igreja do Rosário", "Rosário", "Nossa Sra do Rosário"] },
   { chave: "irmas", nome: "Capela das Irmãs", apelidos: ["Irmãs"] },
   { chave: "santa-terezinha", nome: "Santa Terezinha", apelidos: ["Sta Terezinha", "Santa Teresinha"] },
   { chave: "santa-rita", nome: "Santa Rita", apelidos: ["Sta Rita"] },
@@ -82,6 +87,9 @@ export const LOCAIS: CadastroLocal[] = [
   { chave: "sao-jose", nome: "São José" },
   { chave: "pirapora", nome: "Pirapora", apelidos: ["Enc Pirapora", "Encruzilhada Pirapora"] },
   { chave: "delta", nome: "Delta" },
+  { chave: "providencia", nome: "Providência", apelidos: ["Nossa Senhora da Providência", "NS Providência"] },
+  { chave: "villares", nome: "Villares", apelidos: ["Vilares"] },
+  { chave: "gracas", nome: "Nossa Senhora das Graças", apelidos: ["NS das Graças", "Nossa Sra das Graças", "N Sra das Graças", "Graças"] },
   { chave: "amanari", nome: "Amanari" },
   { chave: "mororo", nome: "Mororó" },
   { chave: "renovar", nome: "Renovar" },
@@ -100,3 +108,29 @@ export const APELIDOS_COROINHAS: Record<string, string> = {
   "Isabelly Guedes de Lima Mala": "47",
   "Isabelly Guedes de Lima Maia": "47",
 };
+
+/**
+ * Funções litúrgicas oferecidas como atalho no painel (o mestre também pode digitar outra).
+ * A ordem aqui é a ordem dos botões no celular.
+ */
+export const FUNCOES_PADRAO = [
+  "Turíbulo",
+  "Naveta",
+  "Cruz e sineta",
+  "Missal",
+  "Tocha",
+  "Ofertório",
+  "Tocha e ofertório",
+  "Báculo",
+  "Mitra",
+  "Cruz",
+  "Sineta",
+  "Credência",
+];
+
+/** Texto exibido quando a função ainda não foi escolhida. */
+export const FUNCAO_NO_DIA = "Definida no dia";
+
+export function rotuloFuncao(funcao: string | undefined): string {
+  return funcao && funcao.trim() ? funcao.trim() : FUNCAO_NO_DIA;
+}
