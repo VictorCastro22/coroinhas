@@ -1,11 +1,15 @@
 {
   "rewrites": [
     {
-      "source": "/:path*",
+      "source": "/((?!assets/)(?!.*\\.[a-zA-Z0-9]+$).*)",
       "destination": "/index.html"
     }
   ],
   "headers": [
+    {
+      "source": "/((?!assets/)(?!.*\\.[a-zA-Z0-9]+$).*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }]
+    },
     {
       "source": "/sw.js",
       "headers": [
@@ -14,7 +18,15 @@
       ]
     },
     {
+      "source": "/sw-recuperar.js",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }]
+    },
+    {
       "source": "/workbox-:hash.js",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }]
+    },
+    {
+      "source": "/registerSW.js",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }]
     },
     {

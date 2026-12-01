@@ -6,7 +6,23 @@ import { VitePWA } from "vite-plugin-pwa";
 // https://vitejs.dev/config/
 // Tailwind + autoprefixer são aplicados pelo postcss.config.cjs (não duplicar aqui,
 // senão a configuração inline substitui o arquivo e o autoprefixer deixa de rodar).
+/**
+ * Plugin do Workbox: só guarda no cache respostas 200 com o tipo certo. Evita que uma página
+ * HTML (ex.: erro/404 do servidor) fique guardada no lugar de um .js ou de uma imagem.
+ * (Serializado para dentro do sw.js — não pode usar nada de fora da função.)
+ */
+const soScripts = {
+  cacheWillUpdate: async ({ response }: { response: Response }) =>
+    response && response.status === 200 && /javascript|wasm/i.test(response.headers.get("content-type") || "") ? response : null,
+};
+const soImagens = {
+  cacheWillUpdate: async ({ response }: { response: Response }) =>
+    response && response.status === 200 && /^image\//i.test(response.headers.get("content-type") || "") ? response : null,
+};
+
 export default defineConfig({
+  // Assets sempre servidos da raiz (/assets/...), em qualquer rota do site.
+  base: "/",
   plugins: [
     react(),
     legacy({
@@ -66,17 +82,31 @@ export default defineConfig({
           "**/PainelCoordenacao-*.js",
           "**/LoginCoordenacao-*.js",
           "**/sessao-*.js",
+          // Carregado pelo próprio sw.js (importScripts).
+          "sw-recuperar.js",
         ],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+        // Navegação (abrir /escala-fixa etc.) responde com o index.html guardado — mas NUNCA
+        // para arquivos: /assets/*, .js, .css, .wasm, imagens… vão direto para a rede.
         navigateFallback: "/index.html",
-        navigateFallbackDenylist: [/^\/__\//, /\.[a-z0-9]+$/i],
+        navigateFallbackDenylist: [/^\/__\//, /^\/assets\//, /\.[a-zA-Z0-9]+$/],
         cleanupOutdatedCaches: true,
+        // Versão nova assume na hora (sem esperar fechar todas as abas)…
+        skipWaiting: true,
+        clientsClaim: true,
+        // …e recarrega as abas abertas da versão antiga (public/sw-recuperar.js).
+        importScripts: ["/sw-recuperar.js"],
         runtimeCaching: [
           {
             // Scripts sob demanda (ex.: PDF): guardados após o 1º uso. Nomes têm hash, então nunca ficam velhos.
             urlPattern: ({ request, sameOrigin }) => sameOrigin && request.destination === "script",
             handler: "CacheFirst",
-            options: { cacheName: "scripts", expiration: { maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 90 } },
+            options: {
+              // "-v2": o cache antigo "scripts" podia ter guardado HTML no lugar de .js.
+              cacheName: "scripts-v2",
+              expiration: { maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 90 },
+              plugins: [soScripts],
+            },
           },
           {
             // Fotos de padres, coroinhas e notícias: guardadas depois da 1ª visualização.
@@ -85,6 +115,7 @@ export default defineConfig({
             options: {
               cacheName: "imagens",
               expiration: { maxEntries: 250, maxAgeSeconds: 60 * 60 * 24 * 60 },
+              plugins: [soImagens],
             },
           },
           {

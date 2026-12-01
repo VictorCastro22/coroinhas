@@ -3,6 +3,116 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+
+    <!--
+      Recuperação automática após deploy: se um arquivo do site (/assets/*.js, .css) não carregar
+      — ex.: aparelho com cópia antiga apontando para um arquivo que não existe mais —, apaga os
+      service workers e caches antigos e recarrega a página UMA vez (sessionStorage evita loop).
+      Fica antes de qualquer bundle e em ES5 para rodar em qualquer celular.
+    -->
+    <script>
+      (function () {
+        var CHAVE = "penha:recuperacao";
+        var recuperando = false;
+
+        function jaTentou() {
+          try {
+            return !!sessionStorage.getItem(CHAVE);
+          } catch (e) {
+            return true; // sem sessionStorage não dá para evitar loop: não recarrega
+          }
+        }
+
+        function recarregar() {
+          var url = location.href.replace(/([?&])_r=\d+&?/, "$1").replace(/[?&]$/, "");
+          location.replace(url + (url.indexOf("?") >= 0 ? "&" : "?") + "_r=" + Date.now());
+        }
+
+        function recuperar(motivo) {
+          if (recuperando || jaTentou()) return;
+          recuperando = true;
+          try {
+            sessionStorage.setItem(CHAVE, String(Date.now()));
+          } catch (e) {}
+          if (window.console) console.warn("[recuperação] recarregando a versão nova do site:", motivo);
+
+          var tarefas = [];
+          if ("serviceWorker" in navigator && navigator.serviceWorker.getRegistrations) {
+            tarefas.push(
+              navigator.serviceWorker.getRegistrations().then(function (regs) {
+                return Promise.all(
+                  regs.map(function (r) {
+                    return r.unregister();
+                  }),
+                );
+              }),
+            );
+          }
+          if (window.caches && caches.keys) {
+            tarefas.push(
+              caches.keys().then(function (nomes) {
+                return Promise.all(
+                  nomes.map(function (n) {
+                    return caches["delete"](n);
+                  }),
+                );
+              }),
+            );
+          }
+          var feito = false;
+          function fim() {
+            if (feito) return;
+            feito = true;
+            recarregar();
+          }
+          setTimeout(fim, 3000); // não espera para sempre
+          if (window.Promise && tarefas.length) Promise.all(tarefas).then(fim, fim);
+          else fim();
+        }
+
+        function ehArquivoDoSite(url) {
+          return typeof url === "string" && url.indexOf(location.origin) === 0 && /\/assets\/|\.(m?js|css|wasm)(\?|$)/.test(url);
+        }
+
+        // 1) <script>/<link> do site que falhou ao carregar (inclui MIME text/html no lugar de JS).
+        window.addEventListener(
+          "error",
+          function (e) {
+            var alvo = e && e.target;
+            if (!alvo || alvo === window) return;
+            var url = alvo.src || alvo.href;
+            if ((alvo.tagName === "SCRIPT" || alvo.tagName === "LINK") && ehArquivoDoSite(url)) recuperar("falhou " + url);
+          },
+          true,
+        );
+
+        // 2) Vite: pré-carregamento de um pedaço do site (import dinâmico) falhou.
+        window.addEventListener("vite:preloadError", function (e) {
+          if (e && e.preventDefault) e.preventDefault();
+          recuperar("vite:preloadError");
+        });
+
+        // 3) import() de módulo que não existe mais (mensagens de Chrome, Firefox e Safari).
+        window.addEventListener("unhandledrejection", function (e) {
+          var msg = String((e && e.reason && (e.reason.message || e.reason)) || "");
+          if (/dynamically imported module|Importing a module script failed|error loading dynamically imported|MIME type/i.test(msg)) {
+            recuperar(msg);
+          }
+        });
+
+        // Site carregou e ficou estável: libera uma nova recuperação num deploy futuro.
+        window.addEventListener("load", function () {
+          setTimeout(function () {
+            try {
+              if (!recuperando) sessionStorage.removeItem(CHAVE);
+            } catch (e) {}
+            if (/[?&]_r=\d+/.test(location.search) && window.history && history.replaceState) {
+              history.replaceState(history.state, "", location.href.replace(/([?&])_r=\d+&?/, "$1").replace(/[?&]$/, ""));
+            }
+          }, 30000);
+        });
+      })();
+    </script>
     <title>Paróquia Nossa Senhora da Penha - Maranguape</title>
     <meta name="description" content="Site oficial da Paróquia Nossa Senhora da Penha em Maranguape. Confira horários de missas, confissões, escala dos coroinhas e avisos paroquiais." />
 
